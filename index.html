@@ -23,14 +23,16 @@ select { width: 100%; padding: 12px 14px; font-size: 15px; border-radius: 6px; b
 .btn-rouge { background: #CC2020; color: #fff; }
 .btn-rouge:disabled { background: #e8e8e8; color: #9e9e9e; cursor: not-allowed; }
 .btn-vert { background: #3A7D2C; color: #fff; }
+.btn-bleu { background: #1A5FAA; color: #fff; }
 #screen-planning { display: none; }
+#screen-admin { display: none; }
 .user-bar { background: #fff; padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #e8e8e8; }
 .user-badge { font-weight: 600; color: #CC2020; font-size: 13px; }
 .btn-txt { background: none; border: none; font-size: 12px; color: #9e9e9e; text-decoration: underline; cursor: pointer; padding: 4px; }
 .tabs { display: flex; background: #fff; border-bottom: 1px solid #e8e8e8; position: sticky; top: 62px; z-index: 90; }
 .tab { flex: 1; padding: 11px 8px; text-align: center; font-size: 14px; font-weight: 500; color: #9e9e9e; background: none; border: none; border-bottom: 3px solid transparent; cursor: pointer; }
 .tab.active { color: #CC2020; border-bottom-color: #CC2020; font-weight: 600; }
-#content { max-width: 480px; margin: 0 auto; padding: 12px 12px 90px; }
+#content, #content-admin { max-width: 480px; margin: 0 auto; padding: 12px 12px 90px; }
 .legende { display: flex; gap: 10px; flex-wrap: wrap; background: #fff; border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
 .leg { display: flex; align-items: center; gap: 5px; font-size: 12px; color: #444; }
 .dot { width: 10px; height: 10px; border-radius: 50%; }
@@ -70,6 +72,21 @@ select { width: 100%; padding: 12px 14px; font-size: 15px; border-radius: 6px; b
 .visu-badge { font-size: 11px; font-weight: 600; padding: 4px 9px; border-radius: 6px; border: 1.5px solid #e8e8e8; background: #f4f4f4; color: #9e9e9e; min-width: 30px; text-align: center; }
 .btn-visu-toggle { background: #1A5FAA; color: #fff; }
 
+/* --- Vue Admin --- */
+.admin-card { background: #fff; border-radius: 10px; padding: 14px 16px; margin-bottom: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+.admin-titre { font-size: 13px; font-weight: 700; color: #444; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 10px; }
+.stat-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #f0f0f0; }
+.stat-row:last-child { border-bottom: none; }
+.stat-nom { flex: 1; font-size: 13px; font-weight: 600; }
+.stat-taux { font-size: 13px; font-weight: 700; min-width: 42px; text-align: right; }
+.stat-bar-wrap { flex: 1.4; height: 8px; background: #f0f0f0; border-radius: 4px; overflow: hidden; }
+.stat-bar { height: 100%; border-radius: 4px; }
+.stat-detail { font-size: 10px; color: #9e9e9e; min-width: 82px; text-align: right; }
+.alerte-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #f0f0f0; font-size: 13px; }
+.alerte-row:last-child { border-bottom: none; }
+.alerte-icon { color: #CC2020; font-weight: 700; }
+.ok-msg { font-size: 13px; color: #3A7D2C; padding: 6px 0; }
+.admin-login-wrap { padding: 24px 16px; max-width: 480px; margin: 0 auto; }
 </style>
 </head>
 <body>
@@ -77,7 +94,7 @@ select { width: 100%; padding: 12px 14px; font-size: 15px; border-radius: 6px; b
 <header>
   <div class="logo">🔥</div>
   <div>
-    <h1>CIS Allos - Disponibilites</h1>
+    <h1 id="header-title">CIS Allos - Disponibilites</h1>
     <p>Juillet - Aout 2026</p>
   </div>
 </header>
@@ -127,6 +144,18 @@ select { width: 100%; padding: 12px 14px; font-size: 15px; border-radius: 6px; b
   </div>
 </div>
 
+<div id="screen-admin">
+  <div class="user-bar">
+    <div class="user-badge">👤 Vue Chef de Centre</div>
+    <button class="btn-txt" id="btn-export">⬇ Export CSV</button>
+  </div>
+  <div class="tabs">
+    <button class="tab active" data-mois-admin="juillet">Juillet 2026</button>
+    <button class="tab" data-mois-admin="aout">Aout 2026</button>
+  </div>
+  <div id="content-admin"></div>
+</div>
+
 <div id="toast"></div>
 
 <script>
@@ -158,6 +187,11 @@ var loaded  = { juillet: false, aout: false };
 var modeVisu = false;
 var visuData  = { juillet: null, aout: null };
 
+// --- Admin ---
+var adminCode = null;
+var moisAdmin = "juillet";
+var statsData = { juillet: null, aout: null };
+
 async function appeler(params) {
   var url = WORKER + "?" + params + "&_t=" + Date.now();
   var resp = await fetch(url, { cache: "no-store" });
@@ -178,7 +212,7 @@ btnLogin.onclick = function() {
   document.getElementById("screen-login").style.display = "none";
   document.getElementById("screen-planning").style.display = "block";
   mois = "juillet";
-  document.querySelectorAll(".tab").forEach(function(t) { t.classList.remove("active"); });
+  document.querySelectorAll(".tab[data-mois]").forEach(function(t) { t.classList.remove("active"); });
   document.querySelector('[data-mois="juillet"]').classList.add("active");
   charger("juillet");
 };
@@ -198,9 +232,9 @@ document.getElementById("btn-changer").addEventListener("click", function() {
   document.getElementById("screen-planning").style.display = "none";
 });
 
-document.querySelectorAll(".tab").forEach(function(tab) {
+document.querySelectorAll(".tab[data-mois]").forEach(function(tab) {
   tab.addEventListener("click", function() {
-    document.querySelectorAll(".tab").forEach(function(t) { t.classList.remove("active"); });
+    document.querySelectorAll(".tab[data-mois]").forEach(function(t) { t.classList.remove("active"); });
     tab.classList.add("active");
     mois = tab.dataset.mois;
     if (modeVisu) {
@@ -356,7 +390,6 @@ function cliquer(btn, m) {
   var ancienneVal = donnees[m][date][creneau] || "";
   donnees[m][date][creneau] = val;
 
-  // Recalcul local du total "D" (garde) pour le creneau concerne, en attendant la sync serveur
   if (!totaux[m][date]) totaux[m][date] = { tM: 0, tA: 0 };
   var delta = (val === "D" ? 1 : 0) - (ancienneVal === "D" ? 1 : 0);
   if (delta !== 0) {
@@ -412,8 +445,114 @@ function toast(msg) {
   setTimeout(function() { t.classList.remove("show"); }, 3000);
 }
 
+// ============================================================
+// VUE ADMIN (Chef de Centre)
+// ============================================================
+
+document.querySelectorAll(".tab[data-mois-admin]").forEach(function(tab) {
+  tab.addEventListener("click", function() {
+    document.querySelectorAll(".tab[data-mois-admin]").forEach(function(t) { t.classList.remove("active"); });
+    tab.classList.add("active");
+    moisAdmin = tab.dataset.moisAdmin;
+    if (statsData[moisAdmin]) { afficherAdmin(moisAdmin); } else { chargerAdmin(moisAdmin); }
+  });
+});
+
+async function chargerAdmin(m) {
+  document.getElementById("content-admin").innerHTML = '<div class="loader"><div class="spinner"></div><span>Chargement...</span></div>';
+  try {
+    var data = await appeler("action=getStats&mois=" + m + "&code=" + encodeURIComponent(adminCode));
+    if (data.error) throw new Error(data.error);
+    statsData[m] = data;
+    afficherAdmin(m);
+  } catch(err) {
+    document.getElementById("content-admin").innerHTML = '<div class="erreur">Erreur : ' + err.message + '</div>';
+  }
+}
+
+function tauxColor(t) {
+  if (t >= 60) return "#3A7D2C";
+  if (t >= 35) return "#B87A00";
+  return "#CC2020";
+}
+
+function afficherAdmin(m) {
+  if (moisAdmin !== m) return;
+  var data = statsData[m];
+  if (!data) return;
+
+  var html = '';
+
+  // Bloc alertes
+  html += '<div class="admin-card">';
+  html += '<div class="admin-titre">⚠️ Créneaux sous-effectif (moins de ' + data.seuil + ' dispo)</div>';
+  if (data.alertes.length === 0) {
+    html += '<div class="ok-msg">✓ Aucun créneau sous le seuil ce mois-ci</div>';
+  } else {
+    data.alertes.forEach(function(a) {
+      var label = a.creneau === "M" ? "Matin" : "Après-midi";
+      html += '<div class="alerte-row"><span class="alerte-icon">●</span><span style="flex:1;">' + a.date + ' — ' + label + '</span><span style="font-weight:700;color:#CC2020;">' + a.total + ' dispo</span></div>';
+    });
+  }
+  html += '</div>';
+
+  // Bloc taux de dispo par pompier
+  html += '<div class="admin-card">';
+  html += '<div class="admin-titre">📊 Taux de disponibilité par pompier</div>';
+  var noms = Object.keys(data.parPompier).sort(function(a, b) {
+    return data.parPompier[b].tauxDispo - data.parPompier[a].tauxDispo;
+  });
+  noms.forEach(function(nom) {
+    var s = data.parPompier[nom];
+    var color = tauxColor(s.tauxDispo);
+    html += '<div class="stat-row">';
+    html += '<div class="stat-nom">' + nom + '</div>';
+    html += '<div class="stat-bar-wrap"><div class="stat-bar" style="width:' + s.tauxDispo + '%;background:' + color + ';"></div></div>';
+    html += '<div class="stat-taux" style="color:' + color + ';">' + s.tauxDispo + '%</div>';
+    html += '<div class="stat-detail">D:' + s.D + ' Bip:' + s.Bip + ' Ind:' + s.Ind + '</div>';
+    html += '</div>';
+  });
+  html += '</div>';
+
+  document.getElementById("content-admin").innerHTML = html;
+}
+
+document.getElementById("btn-export").addEventListener("click", function() {
+  var data = statsData[moisAdmin];
+  if (!data) return;
+  var lignes = ["Nom;Garde (D);Bip;Indisponible;Taux dispo (%)"];
+  Object.keys(data.parPompier).forEach(function(nom) {
+    var s = data.parPompier[nom];
+    lignes.push(nom + ";" + s.D + ";" + s.Bip + ";" + s.Ind + ";" + s.tauxDispo);
+  });
+  lignes.push("");
+  lignes.push("Alertes sous-effectif (seuil " + data.seuil + ")");
+  data.alertes.forEach(function(a) {
+    lignes.push(a.date + ";" + (a.creneau === "M" ? "Matin" : "Apres-midi") + ";" + a.total + " dispo");
+  });
+  var csv = "\uFEFF" + lignes.join("\n");
+  var blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url;
+  a.download = "bilan_dispo_" + moisAdmin + ".csv";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+});
+
 (function initLienPerso() {
   var params = new URLSearchParams(window.location.search);
+  var admin = params.get("admin");
+  if (admin) {
+    adminCode = admin;
+    document.getElementById("header-title").textContent = "CIS Allos - Vue Chef de Centre";
+    document.getElementById("screen-login").style.display = "none";
+    document.getElementById("screen-admin").style.display = "block";
+    chargerAdmin("juillet");
+    return;
+  }
   var id = params.get("id");
   if (id && IDS[id]) {
     pompierVerrouille = true;
