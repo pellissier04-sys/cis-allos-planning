@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CIS Allos - Astreinte</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #f4f4f4; color: #1a1a1a; }
+header { background: #CC2020; color: #fff; padding: 14px 16px; display: flex; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 6px rgba(0,0,0,0.2); }
+header h1 { font-size: 15px; font-weight: 600; }
+header p { font-size: 12px; opacity: 0.85; margin-top: 2px; }
+.logo { width: 36px; height: 36px; background: rgba(255,255,255,0.2); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+.back { margin-left: auto; font-size: 12px; color: #fff; opacity: 0.9; text-decoration: none; background: rgba(255,255,255,0.15); padding: 7px 12px; border-radius: 20px; }
+
+#content { max-width: 480px; margin: 0 auto; padding: 12px 12px 40px; }
+
+.card { background: #fff; border-radius: 10px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); margin-bottom: 12px; }
+.card label { font-size: 12px; font-weight: 600; color: #444; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; display: block; }
+.lookup-row { display: flex; gap: 8px; }
+.lookup-row input[type=date] { flex: 1; padding: 11px 12px; font-size: 15px; border-radius: 6px; border: 1.5px solid #e8e8e8; }
+.lookup-row button { padding: 11px 16px; font-size: 14px; font-weight: 600; border: none; border-radius: 6px; background: #CC2020; color: #fff; cursor: pointer; }
+.lookup-result { margin-top: 12px; padding: 10px 12px; border-radius: 8px; font-size: 14px; display: none; align-items: center; gap: 10px; background: #f8f8f8; }
+.lookup-result.show { display: flex; }
+
+.today-card { display: flex; align-items: center; justify-content: space-between; }
+.today-card .label { font-size: 11px; color: #9e9e9e; text-transform: uppercase; letter-spacing: 0.05em; }
+.today-card .team { font-size: 16px; font-weight: 700; margin-top: 3px; }
+
+.legende { display: flex; gap: 10px; flex-wrap: wrap; }
+.leg { display: flex; align-items: center; gap: 5px; font-size: 12px; color: #444; }
+
+.dot { width: 11px; height: 11px; border-radius: 50%; flex-shrink: 0; }
+.dot-e1 { background: #E8A400; }
+.dot-e2 { background: #CC2020; }
+.dot-e3 { background: #1A5FAA; }
+.dot-e4 { background: #3A7D2C; }
+
+.cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.cal-head h2 { font-size: 15px; font-weight: 600; text-transform: capitalize; }
+.cal-nav button { width: 30px; height: 30px; border-radius: 7px; border: 1.5px solid #e8e8e8; background: #fff; font-size: 15px; color: #CC2020; cursor: pointer; }
+.cal-nav { display: flex; gap: 6px; }
+
+.weekdays { display: grid; grid-template-columns: repeat(7,1fr); gap: 4px; margin-bottom: 4px; }
+.weekdays div { text-align: center; font-size: 10.5px; color: #9e9e9e; }
+
+.grid { display: grid; grid-template-columns: repeat(7,1fr); gap: 4px; }
+.day { aspect-ratio: 1/0.9; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; }
+.day.empty { visibility: hidden; }
+.day.today { outline: 2px solid #1a1a1a; outline-offset: -2px; }
+
+.bg-e1 { background: #FCEBB0; color: #6b4d00; }
+.bg-e2 { background: #F3C6C3; color: #7a1616; }
+.bg-e3 { background: #C4DDF2; color: #0d3a63; }
+.bg-e4 { background: #C9E3CD; color: #1f4a28; }
+
+.print-btn { background: none; border: 1.5px solid #e8e8e8; border-radius: 6px; padding: 6px 10px; font-size: 12px; color: #444; cursor: pointer; }
+
+.wa-label { font-size: 12px; font-weight: 600; color: #444; text-transform: uppercase; letter-spacing: 0.05em; margin: 14px 0 8px; display: block; }
+.wa-label:first-child { margin-top: 0; }
+.wa-meta { font-size: 13px; color: #444; margin-bottom: 4px; }
+.wa-textarea { width: 100%; padding: 10px 12px; font-size: 14px; border-radius: 6px; border: 1.5px solid #e8e8e8; font-family: inherit; resize: vertical; }
+.wa-btn { width: 100%; padding: 12px; font-size: 14px; font-weight: 600; border: none; border-radius: 6px; cursor: pointer; margin-top: 10px; }
+.wa-btn-save { background: #f4f4f4; border: 1.5px solid #e8e8e8; color: #444; }
+.wa-btn-send { background: #3A7D2C; color: #fff; }
+.wa-status { font-size: 12px; color: #9e9e9e; margin-top: 8px; min-height: 14px; }
+
+footer { text-align: center; color: #9e9e9e; font-size: 11px; padding: 8px 0 24px; }
+
+@media print { header, .card:first-of-type, .cal-nav, .print-btn { display: none; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">📅</div>
+  <div>
+    <h1>CIS Allos - Astreinte</h1>
+    <p>Rotation des 4 equipes</p>
+  </div>
+  <a class="back" href="index.html">← Planning</a>
+</header>
+
+<div id="content">
+
+  <div class="card">
+    <label for="datePick">Voir l'equipe d'astreinte a une date</label>
+    <div class="lookup-row">
+      <input type="date" id="datePick">
+      <button onclick="lookupDate()">Chercher</button>
+    </div>
+    <div class="lookup-result" id="lookupResult">
+      <span class="dot" id="lookupDot"></span>
+      <span id="lookupText"></span>
+    </div>
+  </div>
+
+  <div class="card today-card">
+    <div>
+      <div class="label" id="todayLabel">Aujourd'hui</div>
+      <div class="team" id="todayTeam">—</div>
+    </div>
+    <span class="dot" id="todayDot" style="width:18px;height:18px;"></span>
+  </div>
+
+  <div class="card" id="wa-card" style="display:none;">
+    <label class="wa-label">Message de prise de garde</label>
+    <div class="wa-meta" id="wa-meta"></div>
+    <label class="wa-label" for="wa-theme">Thème de la garde</label>
+    <textarea class="wa-textarea" id="wa-theme" rows="2"></textarea>
+    <button class="wa-btn wa-btn-save" id="wa-save">Enregistrer le thème</button>
+    <label class="wa-label" for="wa-preview">Message (modifiable avant envoi)</label>
+    <textarea class="wa-textarea" id="wa-preview" rows="7"></textarea>
+    <button class="wa-btn wa-btn-send" id="wa-send">📲 Envoyer sur WhatsApp</button>
+    <div class="wa-status" id="wa-status"></div>
+  </div>
+
+  <div class="card legende" id="legend"></div>
+
+  <div class="card">
+    <div class="cal-head">
+      <div class="cal-nav">
+        <button onclick="changeMonth(-1)">&#8592;</button>
+        <button onclick="changeMonth(1)">&#8594;</button>
+      </div>
+      <h2 id="monthTitle"></h2>
+      <button class="print-btn" onclick="window.print()">Imprimer</button>
+    </div>
+    <div class="weekdays">
+      <div>Lun</div><div>Mar</div><div>Mer</div><div>Jeu</div><div>Ven</div><div>Sam</div><div>Dim</div>
+    </div>
+    <div class="grid" id="calGrid"></div>
+  </div>
+
+  <footer>Rotation calculee automatiquement — aucune saisie manuelle requise.</footer>
+
+</div>
+
+<script>
+// ---- Regle de rotation (deduite du planning astreinte 2026) ----
+// Ordre cyclique fixe : Equipe 2 -> Equipe 1 -> Equipe 4 -> Equipe 3 -> (retour a Equipe 2)
+// Du lundi au jeudi : un jour = une equipe (avance d'un cran chaque jour)
+// Vendredi + samedi + dimanche : un seul creneau (meme equipe tout le week-end)
+// Ancrage : lundi 29 juin 2026 = semaine de reference (semaine 0)
+
+const ROTATION = [
+  {id:"e2", name:"Equipe 2", dot:"dot-e2", cls:"bg-e2", chef:"Sébastien Tedeschi"},
+  {id:"e1", name:"Equipe 1", dot:"dot-e1", cls:"bg-e1", chef:"Jérôme Garnero"},
+  {id:"e4", name:"Equipe 4", dot:"dot-e4", cls:"bg-e4", chef:"Jeff Pizzichetta"},
+  {id:"e3", name:"Equipe 3", dot:"dot-e3", cls:"bg-e3", chef:"Frédo Choretier"},
+];
+
+const BASE_MONDAY = new Date(2026, 5, 29); // 29 juin 2026
+
+function mondayOf(d){
+  const day = (d.getDay() + 6) % 7;
+  const m = new Date(d);
+  m.setDate(d.getDate() - day);
+  m.setHours(0,0,0,0);
+  return m;
+}
+
+function teamForDate(d){
+  const mon = mondayOf(d);
+  const weeks = Math.round((mon - BASE_MONDAY) / (7*86400000));
+  const wd = (d.getDay() + 6) % 7;
+  const slot = wd <= 3 ? wd : 4;
+  let idx = (5*weeks + slot + 2) % 4;
+  if (idx < 0) idx += 4;
+  return ROTATION[idx];
+}
+
+const legendEl = document.getElementById('legend');
+ROTATION.slice().sort((a,b)=>a.name.localeCompare(b.name)).forEach(t=>{
+  const d = document.createElement('div');
+  d.className = 'leg';
+  d.innerHTML = `<span class="dot ${t.dot}"></span>${t.name}`;
+  legendEl.appendChild(d);
+});
+
+const now = new Date();
+const todayTeam = teamForDate(now);
+document.getElementById('todayLabel').textContent = now.toLocaleDateString('fr-FR', {weekday:'long', day:'numeric', month:'long'});
+document.getElementById('todayTeam').textContent = todayTeam.name + " d'astreinte";
+document.getElementById('todayDot').className = 'dot ' + todayTeam.dot;
+document.getElementById('todayDot').style.width = '18px';
+document.getElementById('todayDot').style.height = '18px';
+
+document.getElementById('datePick').valueAsDate = now;
+function lookupDate(){
+  const v = document.getElementById('datePick').value;
+  if(!v) return;
+  const [y,m,d] = v.split('-').map(Number);
+  const date = new Date(y, m-1, d);
+  const t = teamForDate(date);
+  const box = document.getElementById('lookupResult');
+  box.classList.add('show');
+  document.getElementById('lookupDot').className = 'dot ' + t.dot;
+  document.getElementById('lookupText').textContent =
+    date.toLocaleDateString('fr-FR', {weekday:'long', day:'numeric', month:'long', year:'numeric'}) + ' — ' + t.name;
+}
+
+let viewYear = now.getFullYear();
+let viewMonth = now.getMonth();
+
+function changeMonth(delta){
+  viewMonth += delta;
+  if(viewMonth < 0){ viewMonth = 11; viewYear--; }
+  if(viewMonth > 11){ viewMonth = 0; viewYear++; }
+  renderCalendar();
+}
+
+function renderCalendar(){
+  const title = new Date(viewYear, viewMonth, 1).toLocaleDateString('fr-FR', {month:'long', year:'numeric'});
+  document.getElementById('monthTitle').textContent = title;
+
+  const grid = document.getElementById('calGrid');
+  grid.innerHTML = '';
+
+  const firstDay = new Date(viewYear, viewMonth, 1);
+  const startOffset = (firstDay.getDay() + 6) % 7;
+  const daysInMonth = new Date(viewYear, viewMonth+1, 0).getDate();
+
+  for(let i=0;i<startOffset;i++){
+    const e = document.createElement('div');
+    e.className = 'day empty';
+    grid.appendChild(e);
+  }
+
+  for(let day=1; day<=daysInMonth; day++){
+    const d = new Date(viewYear, viewMonth, day);
+    const t = teamForDate(d);
+    const cell = document.createElement('div');
+    cell.className = 'day ' + t.cls;
+    if(d.toDateString() === now.toDateString()) cell.classList.add('today');
+    cell.textContent = day;
+    grid.appendChild(cell);
+  }
+}
+
+renderCalendar();
+
+// ============================================================
+// Bloc WhatsApp — message de prise de garde du week-end
+// Visible du jeudi 18h au lundi 7h, pour l'equipe qui prend la garde
+// ============================================================
+
+var WORKER = "https://cis-allos-proxy.pellissier04.workers.dev";
+
+async function appeler(params) {
+  var url = WORKER + "?" + params + "&_t=" + Date.now();
+  var resp = await fetch(url, { cache: "no-store" });
+  return await resp.json();
+}
+
+function pad2(n) { return n < 10 ? "0" + n : "" + n; }
+function toWeekendKey(d) { return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()); }
+
+// Determine si on est dans la fenetre jeudi 18h -> lundi 7h, et renvoie
+// le vendredi de ce week-end + l'equipe de garde correspondante.
+function getWeekendContext(now) {
+  var dow = now.getDay(); // 0=dim ... 4=jeu, 5=ven, 6=sam
+  var hour = now.getHours();
+  var thu = null;
+  if (dow === 4 && hour >= 18) {
+    thu = new Date(now); thu.setHours(0,0,0,0);
+  } else if (dow === 5 || dow === 6) {
+    thu = new Date(now); thu.setDate(now.getDate() - (dow - 4)); thu.setHours(0,0,0,0);
+  } else if (dow === 0) {
+    thu = new Date(now); thu.setDate(now.getDate() - 3); thu.setHours(0,0,0,0);
+  } else if (dow === 1 && hour < 7) {
+    thu = new Date(now); thu.setDate(now.getDate() - 4); thu.setHours(0,0,0,0);
+  }
+  if (!thu) return null;
+  var fri = new Date(thu); fri.setDate(thu.getDate() + 1);
+  return { friday: fri, team: teamForDate(fri), weekendKey: toWeekendKey(fri) };
+}
+
+function buildMessage(team, theme) {
+  var t = (theme && theme.trim()) ? theme.trim() : "(à définir)";
+  return "Bonjour à toute l'équipe " + team.name + " 👋\n\n" +
+    "Ce week-end (vendredi 19h → lundi 7h), c'est " + team.chef + " qui assure la prise de garde.\n\n" +
+    "📌 Thème de la garde : " + t + "\n\n" +
+    "Bon week-end et bonne garde à tous ! 🚒";
+}
+
+(async function initWaCard() {
+  var ctx = getWeekendContext(new Date());
+  var card = document.getElementById('wa-card');
+  if (!ctx) { card.style.display = 'none'; return; }
+  card.style.display = 'block';
+
+  document.getElementById('wa-meta').textContent = ctx.team.name + " — chef de garde : " + ctx.team.chef;
+
+  var themeEl   = document.getElementById('wa-theme');
+  var previewEl = document.getElementById('wa-preview');
+  var statusEl  = document.getElementById('wa-status');
+
+  statusEl.textContent = "Chargement du thème...";
+  try {
+    var data = await appeler("action=getTheme&weekend=" + ctx.weekendKey + "&equipe=" + ctx.team.id);
+    themeEl.value = (data && data.theme) || "";
+    statusEl.textContent = "";
+  } catch (err) {
+    statusEl.textContent = "Impossible de charger le thème enregistré (" + err.message + ")";
+  }
+
+  function refreshPreview() { previewEl.value = buildMessage(ctx.team, themeEl.value); }
+  refreshPreview();
+  themeEl.addEventListener('input', refreshPreview);
+
+  document.getElementById('wa-save').addEventListener('click', async function() {
+    statusEl.textContent = "Enregistrement...";
+    try {
+      var res = await appeler("action=setTheme&weekend=" + ctx.weekendKey + "&equipe=" + ctx.team.id + "&theme=" + encodeURIComponent(themeEl.value));
+      if (res.error) throw new Error(res.error);
+      statusEl.textContent = "Thème enregistré ✓";
+      setTimeout(function() { statusEl.textContent = ""; }, 2500);
+    } catch (err) {
+      statusEl.textContent = "Erreur : " + err.message;
+    }
+  });
+
+  document.getElementById('wa-send').addEventListener('click', function() {
+    window.open("https://wa.me/?text=" + encodeURIComponent(previewEl.value), "_blank");
+  });
+})();
+</script>
+
+</body>
+</html>
