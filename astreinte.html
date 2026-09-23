@@ -61,6 +61,8 @@ header p { font-size: 12px; opacity: 0.85; margin-top: 2px; }
 .wa-meta { font-size: 13px; color: #444; margin-bottom: 4px; }
 .wa-textarea { width: 100%; padding: 10px 12px; font-size: 14px; border-radius: 6px; border: 1.5px solid #e8e8e8; font-family: inherit; resize: vertical; }
 .wa-btn { width: 100%; padding: 12px; font-size: 14px; font-weight: 600; border: none; border-radius: 6px; cursor: pointer; margin-top: 10px; }
+.wa-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.wa-textarea:disabled { background: #f4f4f4; color: #9e9e9e; }
 .wa-btn-save { background: #f4f4f4; border: 1.5px solid #e8e8e8; color: #444; }
 .wa-btn-send { background: #3A7D2C; color: #fff; }
 .wa-status { font-size: 12px; color: #9e9e9e; margin-top: 8px; min-height: 14px; }
@@ -187,6 +189,7 @@ document.getElementById('todayDot').style.width = '18px';
 document.getElementById('todayDot').style.height = '18px';
 
 document.getElementById('datePick').valueAsDate = now;
+lookupDate(); // ouverture automatique sur le jour en cours
 function lookupDate(){
   const v = document.getElementById('datePick').value;
   if(!v) return;
@@ -284,17 +287,45 @@ function buildMessage(team, theme) {
     "Bon week-end et bonne garde à tous ! 🚒";
 }
 
+// Acces personnel au bloc WhatsApp : chaque chef ne voit que sa propre equipe ;
+// les acces "super" (merlin1 = Pellissier, merlin2 = Bernardi Gael) voient toutes les equipes.
+var ACCES = {
+  "garnero":     { equipe: "e1" },
+  "tedeschi":    { equipe: "e2" },
+  "choretier":   { equipe: "e3" },
+  "pizzichetta": { equipe: "e4" },
+  "merlin1":     { super: true },
+  "merlin2":     { super: true }
+};
+
+function getAcces(ctx) {
+  var params = new URLSearchParams(window.location.search);
+  var cle = params.get('chef');
+  var acces = cle ? ACCES[cle] : null;
+  if (!acces) return null;
+  if (acces.super === true || acces.equipe === ctx.team.id) return acces;
+  return null;
+}
+
 (async function initWaCard() {
   var ctx = getWeekendContext(new Date());
   var card = document.getElementById('wa-card');
-  if (!ctx) { card.style.display = 'none'; return; }
+  var acces = ctx ? getAcces(ctx) : null;
+  if (!ctx || !acces) { card.style.display = 'none'; return; }
   card.style.display = 'block';
 
   document.getElementById('wa-meta').textContent = ctx.team.name + " — chef de garde : " + ctx.team.chef;
 
+  // Chefs de garde : modifiable du jeudi 18h au samedi 12h. Super acces (merlin1/merlin2) : jamais verrouille.
+  var lockThreshold = new Date(ctx.friday);
+  lockThreshold.setDate(lockThreshold.getDate() + 1); // samedi
+  lockThreshold.setHours(12, 0, 0, 0);
+  var locked = !acces.super && new Date() >= lockThreshold;
+
   var themeEl   = document.getElementById('wa-theme');
   var previewEl = document.getElementById('wa-preview');
   var statusEl  = document.getElementById('wa-status');
+  var saveBtn   = document.getElementById('wa-save');
 
   statusEl.textContent = "Chargement du thème...";
   try {
@@ -309,7 +340,14 @@ function buildMessage(team, theme) {
   refreshPreview();
   themeEl.addEventListener('input', refreshPreview);
 
-  document.getElementById('wa-save').addEventListener('click', async function() {
+  if (locked) {
+    themeEl.disabled = true;
+    previewEl.disabled = true;
+    saveBtn.disabled = true;
+    saveBtn.textContent = "🔒 Garde en cours — modification verrouillée";
+  }
+
+  saveBtn.addEventListener('click', async function() {
     statusEl.textContent = "Enregistrement...";
     try {
       var res = await appeler("action=setTheme&weekend=" + ctx.weekendKey + "&equipe=" + ctx.team.id + "&theme=" + encodeURIComponent(themeEl.value));
