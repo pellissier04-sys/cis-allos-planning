@@ -95,7 +95,7 @@ select { width: 100%; padding: 12px 14px; font-size: 15px; border-radius: 6px; b
   <div class="logo">🔥</div>
   <div>
     <h1 id="header-title">CIS Allos - Disponibilites</h1>
-    <p>Septembre - Novembre 2026</p>
+    <p>Décembre 2026 - Mars 2027</p>
   </div>
 </header>
 
@@ -135,9 +135,10 @@ select { width: 100%; padding: 12px 14px; font-size: 15px; border-radius: 6px; b
     </div>
   </div>
   <div class="tabs">
-    <button class="tab active" data-mois="septembre">Septembre 2026</button>
-    <button class="tab" data-mois="octobre">Octobre 2026</button>
-    <button class="tab" data-mois="novembre">Novembre 2026</button>
+    <button class="tab active" data-mois="decembre">Déc. 2026</button>
+    <button class="tab" data-mois="janvier">Janv. 2027</button>
+    <button class="tab" data-mois="fevrier">Févr. 2027</button>
+    <button class="tab" data-mois="mars">Mars 2027</button>
   </div>
   <div id="content"></div>
   <div class="save-bar">
@@ -156,9 +157,10 @@ select { width: 100%; padding: 12px 14px; font-size: 15px; border-radius: 6px; b
     </div>
   </div>
   <div class="tabs">
-    <button class="tab active" data-mois-admin="septembre">Septembre 2026</button>
-    <button class="tab" data-mois-admin="octobre">Octobre 2026</button>
-    <button class="tab" data-mois-admin="novembre">Novembre 2026</button>
+    <button class="tab active" data-mois-admin="decembre">Déc. 2026</button>
+    <button class="tab" data-mois-admin="janvier">Janv. 2027</button>
+    <button class="tab" data-mois-admin="fevrier">Févr. 2027</button>
+    <button class="tab" data-mois-admin="mars">Mars 2027</button>
   </div>
   <div id="content-admin"></div>
 </div>
@@ -182,7 +184,7 @@ var IDS = {
 };
 var pompierVerrouille = false;
 
-// ---------- Generation des dates : septembre / octobre / novembre 2026 (tous les jours, we compris) ----------
+// ---------- Generation des dates : decembre 2026 / janvier / fevrier / mars 2027 (tous les jours, we compris) ----------
 var JOURS_ABBR = ["Lun","Mar","Mer","Jeu","Ven","Sam","Dim"];
 
 function pad2(n) { return n < 10 ? "0" + n : "" + n; }
@@ -199,10 +201,21 @@ function genererDates(annee, indexMois) {
 }
 
 var MOIS_CONFIG = {
-  septembre: { annee: 2026, indexMois: 8 },
-  octobre:   { annee: 2026, indexMois: 9 },
-  novembre:  { annee: 2026, indexMois: 10 }
+  decembre: { annee: 2026, indexMois: 11 },
+  janvier:  { annee: 2027, indexMois: 0 },
+  fevrier:  { annee: 2027, indexMois: 1 },
+  mars:     { annee: 2027, indexMois: 2 }
 };
+var MOIS_LISTE = Object.keys(MOIS_CONFIG);
+var PREMIER_MOIS = MOIS_LISTE[0];
+// Annee de chaque mois (les mois de janvier a mars sont en 2027)
+var ANNEE_PAR_MOIS = {};
+MOIS_LISTE.forEach(function(m) { ANNEE_PAR_MOIS[MOIS_CONFIG[m].indexMois] = MOIS_CONFIG[m].annee; });
+function objetMois(valeur) {
+  var o = {};
+  MOIS_LISTE.forEach(function(m) { o[m] = (valeur && typeof valeur === "object") ? {} : valeur; });
+  return o;
+}
 
 var DATES = {};
 Object.keys(MOIS_CONFIG).forEach(function(m) {
@@ -214,7 +227,8 @@ function dateFromLabel(dateLabel) {
   var parts = jm.split("/");
   var jour = parseInt(parts[0], 10);
   var moisNum = parseInt(parts[1], 10) - 1;
-  return new Date(2026, moisNum, jour);
+  var annee = ANNEE_PAR_MOIS[moisNum] || new Date().getFullYear();
+  return new Date(annee, moisNum, jour);
 }
 
 // ---------- Rotation des 4 equipes d'astreinte (identique a astreinte.html) ----------
@@ -255,17 +269,17 @@ function renderTeamLegend(targetId) {
 }
 
 var pompier = null;
-var mois = "septembre";
-var donnees = { septembre: {}, octobre: {}, novembre: {} };
-var totaux  = { septembre: {}, octobre: {}, novembre: {} };
-var loaded  = { septembre: false, octobre: false, novembre: false };
+var mois = PREMIER_MOIS;
+var donnees = objetMois({});
+var totaux  = objetMois({});
+var loaded  = objetMois(false);
 var modeVisu = false;
-var visuData  = { septembre: null, octobre: null, novembre: null };
+var visuData  = objetMois(null);
 
 // --- Admin ---
 var adminCode = null;
-var moisAdmin = "septembre";
-var statsData = { septembre: null, octobre: null, novembre: null };
+var moisAdmin = PREMIER_MOIS;
+var statsData = objetMois(null);
 
 async function appeler(params) {
   var url = WORKER + "?" + params + "&_t=" + Date.now();
@@ -286,19 +300,19 @@ btnLogin.onclick = function() {
   document.getElementById("user-nom").textContent = pompier;
   document.getElementById("screen-login").style.display = "none";
   document.getElementById("screen-planning").style.display = "block";
-  mois = "septembre";
+  mois = PREMIER_MOIS;
   document.querySelectorAll(".tab[data-mois]").forEach(function(t) { t.classList.remove("active"); });
-  document.querySelector('[data-mois="septembre"]').classList.add("active");
-  charger("septembre");
+  document.querySelector('[data-mois="' + PREMIER_MOIS + '"]').classList.add("active");
+  charger(PREMIER_MOIS);
 };
 
 document.getElementById("btn-changer").addEventListener("click", function() {
   pompier = null;
-  donnees = { septembre: {}, octobre: {}, novembre: {} };
-  totaux  = { septembre: {}, octobre: {}, novembre: {} };
-  loaded  = { septembre: false, octobre: false, novembre: false };
+  donnees = objetMois({});
+  totaux  = objetMois({});
+  loaded  = objetMois(false);
   modeVisu = false;
-  visuData = { septembre: null, octobre: null, novembre: null };
+  visuData = objetMois(null);
   document.getElementById("btn-visu").textContent = "👁 Planning CIS";
   document.querySelector(".save-bar").style.display = "";
   selNom.value = "";
@@ -614,7 +628,7 @@ document.getElementById("btn-export").addEventListener("click", function() {
     document.getElementById("header-title").textContent = "CIS Allos - Vue Chef de Centre";
     document.getElementById("screen-login").style.display = "none";
     document.getElementById("screen-admin").style.display = "block";
-    chargerAdmin("septembre");
+    chargerAdmin(PREMIER_MOIS);
     return;
   }
   var id = params.get("id");
